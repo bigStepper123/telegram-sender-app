@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Панель рассылки</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Стиль, адаптирующийся к теме Telegram (светлая/темная) */
+        body {
+            background-color: var(--tg-theme-bg-color, #f4f4f4);
+            color: var(--tg-theme-text-color, #000000);
+        }
+        input, textarea {
+            background-color: var(--tg-theme-secondary-bg-color, #ffffff);
+            color: var(--tg-theme-text-color, #000000);
+            border: 1px solid var(--tg-theme-hint-color, #cccccc);
+        }
+        #sendButton {
+            background-color: var(--tg-theme-button-color, #50a7ea);
+            color: var(--tg-theme-button-text-color, #ffffff);
+            transition: background-color 0.2s, transform 0.1s;
+        }
+        #sendButton:active {
+            transform: scale(0.98);
+        }
+    </style>
+    <!-- Подключаем Telegram WebApp API -->
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body class="p-4 sm:p-6 md:p-8 flex flex-col items-center min-h-screen">
+    <div id="app" class="w-full max-w-lg space-y-4">
+        <h1 class="text-xl font-bold text-center">Отправка сообщения через Web App</h1>
+        <p id="user_id_display" class="text-sm text-center text-gray-500"></p>
+
+        <!-- Поле для ввода сообщения -->
+        <div class="space-y-2">
+            <label for="messageText" class="block font-medium">Текст для рассылки:</label>
+            <textarea id="messageText" rows="4" 
+                      class="w-full p-3 rounded-lg focus:ring-2 focus:ring-blue-500" 
+                      placeholder="Введите сообщение, которое будет отправлено всем подписчикам.">Срочное тестовое сообщение!</textarea>
+        </div>
+
+        <!-- Кнопка, которую мы используем для имитации нажатия Главной Кнопки Telegram -->
+        <button id="sendButton" 
+                class="w-full py-3 px-4 rounded-lg font-semibold shadow-lg hover:shadow-xl transition duration-150">
+            ОТПРАВИТЬ СРОЧНОЕ СООБЩЕНИЕ
+        </button>
+    </div>
+
+    <script>
+        const tg = window.Telegram.WebApp;
+        const sendButton = document.getElementById('sendButton');
+        const messageTextarea = document.getElementById('messageText');
+        const userIdDisplay = document.getElementById('user_id_display');
+
+        // Инициализация Web App
+        tg.ready();
+        
+        // Показываем ID пользователя для отладки
+        if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
+             userIdDisplay.textContent = `Ваш ID: ${tg.initDataUnsafe.user.id}`;
+        }
+        
+        // --- Главное: Управление официальной кнопкой Telegram ---
+        tg.MainButton.setText("Отправить и закрыть");
+        
+        // Привязываем клик по Главной Кнопке Telegram к нашей функции отправки
+        tg.MainButton.onClick(() => sendButton.click());
+        
+        tg.MainButton.show(); // Показываем Главную Кнопку
+
+        // 1. Обработчик нажатия кнопки (вызывается через Главную Кнопку Telegram)
+        sendButton.addEventListener('click', () => {
+            const message = messageTextarea.value.trim();
+            if (message === "") {
+                tg.showAlert("Введите текст сообщения перед отправкой.");
+                return;
+            }
+
+            // 2. Подготовка данных для отправки боту
+            const data = {
+                command: 'broadcast',
+                text: message,
+            };
+
+            // 3. Отправка данных боту.
+            tg.sendData(JSON.stringify(data));
+            
+            // 4. Закрытие Mini App после отправки
+            tg.close();
+        });
+    </script>
+</body>
+</html>
